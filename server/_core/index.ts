@@ -18,12 +18,53 @@ async function startServer() {
   app.get("/api/platform/config.js", (_req, res) => {
     res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
   });
+  const officialSites = new Map<string, { companyId: string; siteName: string; latitude: number; longitude: number }>([
+    ["site-omda-01", { companyId: "omda-transport", siteName: "بوابة السخنة", latitude: 29.6465, longitude: 32.3162 }],
+  ]);
+  const companyApiTokens = new Map([[process.env.OMDA_COMPANY_API_TOKEN ?? "company-token", "omda-transport"]]);
+  const isPlatformAdmin = (req: express.Request) => req.header("x-user-email") === "emadh5156@gmail.com" && req.header("x-user-role") === "ADMIN";
+  app.get("/api/project-sites", (req, res) => {
+    const companyId = req.header("x-company-id");
+    res.json({ ok: true, projectSites: [...officialSites.values()].filter(site => !companyId || site.companyId === companyId) });
+  });
+  app.post("/api/project-sites", (req, res) => {
+    if (!isPlatformAdmin(req)) return res.status(403).json({ ok: false, error: "Only the platform Admin may manage official project sites" });
+    const { companyId, siteName, latitude, longitude } = req.body ?? {};
+    if (!companyId || !siteName || !Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude))) return res.status(400).json({ ok: false, error: "companyId, siteName, latitude and longitude are required" });
+    const id = `site-${Date.now()}`;
+    officialSites.set(id, { companyId, siteName, latitude: Number(latitude), longitude: Number(longitude) });
+    res.status(201).json({ ok: true, projectSite: { id, ...officialSites.get(id) } });
+  });
+  app.put("/api/project-sites/:siteId", (req, res) => {
+    if (!isPlatformAdmin(req)) return res.status(403).json({ ok: false, error: "Only the platform Admin may manage official project sites" });
+    const current = officialSites.get(req.params.siteId);
+    if (!current) return res.status(404).json({ ok: false, error: "Official project site not found" });
+    const next = { ...current, ...req.body, latitude: Number(req.body.latitude ?? current.latitude), longitude: Number(req.body.longitude ?? current.longitude) };
+    officialSites.set(req.params.siteId, next);
+    res.json({ ok: true, projectSite: { id: req.params.siteId, ...next } });
+  });
+  app.delete("/api/project-sites/:siteId", (req, res) => {
+    if (!isPlatformAdmin(req)) return res.status(403).json({ ok: false, error: "Only the platform Admin may manage official project sites" });
+    officialSites.delete(req.params.siteId);
+    res.json({ ok: true });
+  });
   app.post("/api/shifts/sync", (req, res) => {
-    if (!req.header("authorization")?.startsWith("Bearer ")) {
+    const authorization = req.header("authorization") ?? "";
+    if (!authorization.startsWith("Bearer ")) {
       return res.status(401).json({ ok: false, error: "Bearer token required" });
     }
+    const token = authorization.slice("Bearer ".length).trim();
+    const companyId = companyApiTokens.get(token);
+    if (!companyId) return res.status(401).json({ ok: false, error: "Invalid company Bearer token" });
     const payload = req.body ?? {};
-    const target = { latitude: 30.0444, longitude: 31.2357 };
+    const officialSite = payload.projectSite ?? {};
+    if (officialSite.companyId && officialSite.companyId !== companyId) {
+      return res.status(403).json({ ok: false, error: "Project site does not belong to the authenticated company" });
+    }
+    const target = { latitude: Number(officialSite.latitude), longitude: Number(officialSite.longitude) };
+    if (!officialSite.siteName || !Number.isFinite(target.latitude) || !Number.isFinite(target.longitude)) {
+      return res.status(422).json({ ok: false, error: "Official Admin-configured projectSite coordinates are required" });
+    }
     const entry = Array.isArray(payload.entries) ? payload.entries.at(-1) : undefined;
     const lat = Number(entry?.latitude);
     const lon = Number(entry?.longitude);
@@ -37,12 +78,15 @@ async function startServer() {
       : null;
     res.json({
       ok: true,
-      missionId: `MS-${Date.now().toString().slice(-4)}`,
-      status: payload.status === "ongoing" ? "ongoing" : "completed",
+      missionId: payload.shiftId ?? `MS-${Date.now().toString().slice(-4)}`,
+      status: payload.missionStatus === "ongoing" ? "ongoing" : "completed",
+      companyId,
+      projectSite: { siteName: officialSite.siteName, latitude: target.latitude, longitude: target.longitude },
+      arrival: valid ? { latitude: lat, longitude: lon, timestamp: entry?.timestamp ?? new Date().toISOString() } : null,
       geofence: distanceKm === null ? { verified: false, reason: "coordinates_missing" } : {
         verified: distanceKm <= 1,
         distanceKm: Number(distanceKm.toFixed(3)),
-        label: distanceKm <= 1 ? "Arrived at Project Site (Within ±1 km)" : `Outside Project Zone (${distanceKm.toFixed(1)} km away)`,
+        label: distanceKm <= 1 ? "Arrived at Project Site — Matched within ±1 km" : `Outside Project Zone — ${distanceKm.toFixed(2)} km away`,
       },
     });
   });

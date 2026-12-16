@@ -35,3 +35,32 @@ button { cursor: pointer; }
 .info-page { min-height: 100vh; padding: 12vh 8vw; background: radial-gradient(circle at 85% 15%, #e8ebff 0, transparent 32%), #f5f7fb; color: #1a2742; }
 .info-page .info-mark { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 15px; background: #1a237e; color: #ffb300; font-weight: 800; box-shadow: 0 12px 24px #1a237e22; }
 .info-page .eyebrow { margin-top: 30px; }.info-page h1 { font-size: clamp(30px, 5vw, 52px); margin: 10px 0 16px; letter-spacing: -.04em; }.info-page > p:not(.eyebrow) { max-width: 640px; color: #738096; font-size: 15px; line-height: 1.9; }.info-page a { display: inline-flex; margin-top: 25px; color: #1a237e; font-size: 12px; font-weight: 700; }
+
+.role-picker { display: inline-flex; align-items: center; gap: 7px; padding: 5px 8px; border: 1px solid #e1e6ef; border-radius: 7px; background: #fafbfe; }
+.role-picker span { color: #8994a6; font-size: 9px; }
+.role-picker select { border: 0; outline: 0; color: #27378a; background: transparent; font-size: 10px; font-weight: 700; }
+.geofence-detail { overflow: hidden; }
+.geofence-banner { display: flex; gap: 9px; align-items: center; margin: 0 18px 12px; padding: 10px; border-radius: 8px; }
+.geofence-banner.match { background: #eff9f0; color: #2e7d32; }
+.geofence-banner.mismatch { background: #fff0ef; color: #b3261e; }
+.geofence-banner b, .geofence-banner span { display: block; }
+.geofence-banner b { font-size: 10px; }
+.geofence-banner span { font-size: 9px; margin-top: 3px; color: #768399; }
+.geo-data { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 18px 10px; }
+.geo-data > div { padding: 9px; border: 1px solid #edf0f4; border-radius: 7px; }
+.geo-data small, .geo-data b, .geo-data span { display: block; }
+.geo-data small { color: #8994a6; font-size: 8px; }
+.geo-data b { color: #273348; font-size: 10px; margin-top: 4px; }
+.geo-data span { color: #8994a6; font-size: 8px; margin-top: 4px; }
+.map-link { display: flex; align-items: center; gap: 5px; padding: 9px 18px 14px; color: #284296; font-size: 9px; text-decoration: none; }
+.map-link svg:last-child { margin-inline-start: auto; }
+.site-admin-card { border-color: #ead492; background: #fffdf7; }
+.site-fields { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 7px; padding: 0 18px 12px; }
+.site-fields label { color: #8a6a1e; font-size: 8px; }
+.site-fields input { width: 100%; margin-top: 4px; border: 1px solid #e6d7aa; border-radius: 6px; padding: 7px; outline: 0; color: #4a3b16; background: #fff; font-size: 10px; }
+.site-admin-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; border-top: 1px solid #f0e5c6; }
+.site-admin-foot span, .read-only-note { color: #8d753e; font-size: 8px; display: flex; gap: 5px; align-items: center; }
+.read-only-note { padding: 11px 13px; border-radius: 8px; background: #f4f6fa; color: #6e7a8d; align-items: flex-start; }
+.read-only-note b, .read-only-note small { display: block; }
+.read-only-note small { margin-top: 4px; color: #98a2b1; font-size: 8px; }
+@media(max-width:760px) { .role-picker span { display: none; } .role-picker select { max-width: 95px; } .geo-data { grid-template-columns: 1fr; } .site-fields { grid-template-columns: 1fr; } }
