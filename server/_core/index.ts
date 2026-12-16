@@ -18,6 +18,34 @@ async function startServer() {
   app.get("/api/platform/config.js", (_req, res) => {
     res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
   });
+  app.post("/api/shifts/sync", (req, res) => {
+    if (!req.header("authorization")?.startsWith("Bearer ")) {
+      return res.status(401).json({ ok: false, error: "Bearer token required" });
+    }
+    const payload = req.body ?? {};
+    const target = { latitude: 30.0444, longitude: 31.2357 };
+    const entry = Array.isArray(payload.entries) ? payload.entries.at(-1) : undefined;
+    const lat = Number(entry?.latitude);
+    const lon = Number(entry?.longitude);
+    const valid = Number.isFinite(lat) && Number.isFinite(lon);
+    const toRad = (value: number) => (value * Math.PI) / 180;
+    const distanceKm = valid
+      ? 6371 * 2 * Math.asin(Math.sqrt(
+          Math.sin(toRad(lat - target.latitude) / 2) ** 2 +
+          Math.cos(toRad(target.latitude)) * Math.cos(toRad(lat)) * Math.sin(toRad(lon - target.longitude) / 2) ** 2,
+        ))
+      : null;
+    res.json({
+      ok: true,
+      missionId: `MS-${Date.now().toString().slice(-4)}`,
+      status: payload.status === "ongoing" ? "ongoing" : "completed",
+      geofence: distanceKm === null ? { verified: false, reason: "coordinates_missing" } : {
+        verified: distanceKm <= 1,
+        distanceKm: Number(distanceKm.toFixed(3)),
+        label: distanceKm <= 1 ? "Arrived at Project Site (Within ±1 km)" : `Outside Project Zone (${distanceKm.toFixed(1)} km away)`,
+      },
+    });
+  });
   registerOAuthRoutes(app);
   // tRPC API
   app.use(
